@@ -2,7 +2,7 @@
 -- CAMADA GOLD: KPI - Vendas Temporais
 -- ============================================
 -- Conceito: Terceira camada da arquitetura Medalhão
--- Objetivo: Criar métricas de negócio prontas para análise
+-- Objetivo: Criar métricas temporais prontas para análise
 
 SELECT
     v.data_venda_date AS data_venda,
@@ -25,5 +25,7 @@ SELECT
     COUNT(DISTINCT v.id_cliente) AS total_clientes_unicos,
     AVG(v.receita_total) AS ticket_medio
 FROM {{ ref('silver_vendas') }} v
+WHERE v.flag_quantidade_invalida = FALSE
+  AND v.flag_preco_invalido = FALSE
 GROUP BY 1, 2, 3, 4, 5, 6
 ORDER BY data_venda DESC, v.hora_venda

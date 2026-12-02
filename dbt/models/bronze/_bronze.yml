@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: bronze_clientes
+    description: "Camada Bronze — Espelho bruto da tabela public.clientes"
+    columns:
+      - name: id_cliente
+        description: "Identificador único do cliente"
+        tests:
+          - not_null
+      - name: nome_cliente
+        description: "Nome do cliente na origem"
+
+  - name: bronze_produtos
+    description: "Camada Bronze — Espelho bruto da tabela public.produtos"
+    columns:
+      - name: id_produto
+        description: "Identificador único do produto"
+        tests:
+          - not_null
+      - name: nome_produto
+        description: "Nome do produto na origem"
+
+  - name: bronze_vendas
+    description: "Camada Bronze — Espelho bruto da tabela public.vendas"
+    columns:
+      - name: id_venda
+        description: "Identificador único da venda"
+        tests:
+          - not_null
+      - name: id_cliente
+        description: "Chave do cliente"
+        tests:
+          - not_null
+      - name: id_produto
+        description: "Chave do produto"
+        tests:
+          - not_null
+
+  - name: bronze_preco_competidores
+    description: "Camada Bronze — Espelho bruto da tabela public.preco_competidores"
+    columns:
+      - name: id_produto
+        description: "Chave do produto monitorado"
+        tests:
+          - not_null
+      - name: nome_concorrente
+        description: "Nome do concorrente"
+        tests:
+          - not_null

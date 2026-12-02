@@ -3,11 +3,6 @@
 -- ============================================
 -- Conceito: Terceira camada da arquitetura Medalhão
 -- Objetivo: Criar segmentação de clientes baseada em receita
---
--- Segmentação:
--- - VIP: Receita >= R$ 10.000
--- - TOP_TIER: Receita >= R$ 5.000 e < R$ 10.000
--- - REGULAR: Receita < R$ 5.000
 
 WITH receita_por_cliente AS (
     SELECT
@@ -22,6 +17,8 @@ WITH receita_por_cliente AS (
     FROM {{ ref('silver_vendas') }} v
     LEFT JOIN {{ ref('silver_clientes') }} c
         ON v.id_cliente = c.id_cliente
+    WHERE v.flag_quantidade_invalida = FALSE
+      AND v.flag_preco_invalido = FALSE
     GROUP BY 1, 2, 3
 )
 
@@ -34,13 +31,7 @@ SELECT
     ticket_medio,
     primeira_compra,
     ultima_compra,
-    -- Segmentação usando CASE WHEN
-    CASE
-        WHEN receita_total >= {{ var('segmentacao_vip_threshold', 10000) }} THEN 'VIP'
-        WHEN receita_total >= {{ var('segmentacao_top_tier_threshold', 5000) }} THEN 'TOP_TIER'
-        ELSE 'REGULAR'
-    END AS segmento_cliente,
-    -- Ranking
+    {{ classificar_segmento_cliente('receita_total') }} AS segmento_cliente,
     ROW_NUMBER() OVER (ORDER BY receita_total DESC) AS ranking_receita
 FROM receita_por_cliente
 ORDER BY receita_total DESC

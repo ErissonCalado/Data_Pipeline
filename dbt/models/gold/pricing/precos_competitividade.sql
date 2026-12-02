@@ -3,11 +3,6 @@
 -- ============================================
 -- Conceito: Terceira camada da arquitetura Medalhão
 -- Objetivo: Analisar competitividade de preços vs concorrentes
---
--- Este KPI responde:
--- - Quais produtos estão mais caros que a concorrência?
--- - Quais produtos estão mais baratos?
--- - Qual a diferença percentual média?
 
 WITH precos_por_produto AS (
     SELECT
@@ -23,6 +18,8 @@ WITH precos_por_produto AS (
     FROM {{ ref('silver_produtos') }} p
     LEFT JOIN {{ ref('silver_preco_competidores') }} pc
         ON p.id_produto = pc.id_produto
+       AND pc.flag_preco_invalido = FALSE
+    WHERE p.flag_preco_invalido = FALSE
     GROUP BY 1, 2, 3, 4, 5
 ),
 
@@ -32,6 +29,8 @@ vendas_por_produto AS (
         SUM(v.receita_total) AS receita_total,
         SUM(v.quantidade) AS quantidade_total
     FROM {{ ref('silver_vendas') }} v
+    WHERE v.flag_quantidade_invalida = FALSE
+      AND v.flag_preco_invalido = FALSE
     GROUP BY 1
 )
 
@@ -45,18 +44,8 @@ SELECT
     pp.preco_minimo_concorrentes,
     pp.preco_maximo_concorrentes,
     pp.total_concorrentes,
-    -- Diferença percentual
-    CASE
-        WHEN pp.preco_medio_concorrentes > 0 THEN
-            ((pp.nosso_preco - pp.preco_medio_concorrentes) / pp.preco_medio_concorrentes) * 100
-        ELSE NULL
-    END AS diferenca_percentual_vs_media,
-    CASE
-        WHEN pp.preco_minimo_concorrentes > 0 THEN
-            ((pp.nosso_preco - pp.preco_minimo_concorrentes) / pp.preco_minimo_concorrentes) * 100
-        ELSE NULL
-    END AS diferenca_percentual_vs_minimo,
-    -- Classificação
+    {{ calcular_variacao_percentual('pp.nosso_preco', 'pp.preco_medio_concorrentes') }} AS diferenca_percentual_vs_media,
+    {{ calcular_variacao_percentual('pp.nosso_preco', 'pp.preco_minimo_concorrentes') }} AS diferenca_percentual_vs_minimo,
     CASE
         WHEN pp.nosso_preco > pp.preco_maximo_concorrentes THEN 'MAIS_CARO_QUE_TODOS'
         WHEN pp.nosso_preco < pp.preco_minimo_concorrentes THEN 'MAIS_BARATO_QUE_TODOS'
@@ -64,7 +53,6 @@ SELECT
         WHEN pp.nosso_preco < pp.preco_medio_concorrentes THEN 'ABAIXO_DA_MEDIA'
         ELSE 'NA_MEDIA'
     END AS classificacao_preco,
-    -- Dados de vendas
     COALESCE(vp.receita_total, 0) AS receita_total,
     COALESCE(vp.quantidade_total, 0) AS quantidade_total
 FROM precos_por_produto pp

@@ -1,0 +1,118 @@
+version: 2
+
+models:
+  - name: silver_clientes
+    description: "Camada Silver — Clientes limpos, padronizados e deduplicados"
+    columns:
+      - name: id_cliente
+        description: "ID único do cliente"
+        tests:
+          - unique
+          - not_null
+      - name: nome_cliente
+        description: "Nome padronizado em maiúsculas"
+        tests:
+          - not_null
+      - name: estado
+        description: "UF padronizada"
+      - name: pais
+        description: "País padronizado"
+
+  - name: silver_produtos
+    description: "Camada Silver — Produtos limpos, deduplicados e classificados por faixa de preço"
+    columns:
+      - name: id_produto
+        description: "ID único do produto"
+        tests:
+          - unique
+          - not_null
+      - name: nome_produto
+        description: "Nome padronizado"
+        tests:
+          - not_null
+      - name: categoria
+        description: "Categoria padronizada"
+        tests:
+          - not_null
+      - name: faixa_preco
+        description: "Classificação de preço (BASICO, MEDIO, PREMIUM)"
+        tests:
+          - accepted_values:
+              values: ["BASICO", "MEDIO", "PREMIUM"]
+      - name: flag_preco_invalido
+        description: "Indica se o preço atual é menor ou igual a zero"
+        tests:
+          - accepted_values:
+              values: [true, false]
+
+  - name: silver_vendas
+    description: "Camada Silver — Vendas limpas, deduplicadas e enriquecidas com dimensões temporais"
+    columns:
+      - name: id_venda
+        description: "ID único da venda"
+        tests:
+          - unique
+          - not_null
+      - name: id_cliente
+        description: "Chave estrangeira do cliente"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_clientes')
+              field: id_cliente
+      - name: id_produto
+        description: "Chave estrangeira do produto"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_produtos')
+              field: id_produto
+      - name: canal_venda
+        description: "Canal de venda padronizado"
+        tests:
+          - accepted_values:
+              values: ["ECOMMERCE", "LOJA_FISICA"]
+      - name: receita_total
+        description: "Quantidade multiplicada pelo preço unitário"
+        tests:
+          - not_null
+
+  - name: silver_preco_competidores
+    description: "Camada Silver — Preços de concorrentes limpos e deduplicados por produto/concorrente/dia"
+    columns:
+      - name: id_produto
+        description: "Chave estrangeira do produto"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_produtos')
+              field: id_produto
+      - name: nome_concorrente
+        description: "Nome padronizado do concorrente"
+        tests:
+          - not_null
+      - name: preco_concorrente
+        description: "Preço coletado do concorrente"
+        tests:
+          - not_null
+
+  - name: silver_vendas_enriquecidas
+    description: "Camada Silver — Fato de vendas válido enriquecido com atributos de produtos e clientes"
+    columns:
+      - name: venda_id
+        description: "ID único da venda"
+        tests:
+          - unique
+          - not_null
+      - name: id_cliente
+        description: "Chave do cliente"
+        tests:
+          - not_null
+      - name: id_produto
+        description: "Chave do produto"
+        tests:
+          - not_null
+      - name: receita_total
+        description: "Valor total da venda"
+        tests:
+          - not_null

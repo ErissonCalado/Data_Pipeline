@@ -1,0 +1,16 @@
+# Copie este arquivo para ~/.dbt/profiles.yml (ou dbt/profiles.yml localmente, ignorado pelo .gitignore)
+# e preencha com as credenciais do seu PostgreSQL/Supabase.
+
+ecommerce:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_POSTGRES_HOST', 'localhost') }}"
+      user: "{{ env_var('DBT_POSTGRES_USER', 'postgres') }}"
+      password: "{{ env_var('DBT_POSTGRES_PASSWORD') }}"
+      port: "{{ env_var('DBT_POSTGRES_PORT', 5432) | int }}"
+      dbname: "{{ env_var('DBT_POSTGRES_DB', 'postgres') }}"
+      schema: analytics
+      threads: 4
+      sslmode: require

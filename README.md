@@ -21,21 +21,14 @@ O projeto foi desenvolvido para demonstrar habilidades práticas em Engenharia d
 
 Fluxo geral do projeto:
 
-```text
-Arquivos CSV / Dados brutos
-        ↓
-Arquivos Parquet no Data Lake
-        ↓
-Pipeline Python
-        ↓
-PostgreSQL / Supabase
-        ↓
-Consultas SQL analíticas
-        ↓
-dbt Cloud
-        ↓
-Arquitetura Medalhão
-Bronze → Silver → Gold
+```mermaid
+flowchart LR
+    A["CSVs Brutos (data/)"] -->|upload_datalake.py| B["Parquet no Data Lake (Supabase S3)"]
+    B -->|ler_datalake.py + database.py| C["PostgreSQL / Supabase (public)"]
+    C -->|sql/| D["Consultas SQL Analíticas"]
+    C -->|dbt| E["Bronze (Views)"]
+    E --> F["Silver (Tabelas Limpas)"]
+    F --> G["Gold (KPIs Sales / CS / Pricing)"]
 ```
 
 ## Tecnologias utilizadas
@@ -56,37 +49,50 @@ Bronze → Silver → Gold
 ## Estrutura do projeto
 
 ```text
-Projeto_engenharia_dados/
+projeto_stack01/
+├── .github/workflows/ci.yml
 ├── data/
+│   ├── clientes.csv
+│   ├── preco_competidores.csv
+│   ├── produtos.csv
+│   └── vendas.csv
 ├── src/
+│   ├── __init__.py
 │   ├── config.py
+│   ├── upload_datalake.py
 │   ├── ler_datalake.py
 │   ├── database.py
 │   └── main.py
 ├── sql/
 │   ├── README.md
+│   ├── resultados_exemplos.md
 │   ├── analise_temporal.sql
 │   ├── comparacao_precos_concorrencia.sql
 │   ├── concorrente_mais_barato.sql
 │   ├── produtos_criticos_preco.sql
 │   ├── produtos_maior_receita.sql
 │   ├── produtos_mais_vendidos.sql
+│   ├── produtos_ticket_medio.sql
 │   ├── receita_por_canal.sql
 │   ├── receita_por_categoria.sql
+│   ├── receita_por_marca.sql
+│   ├── resumo_concorrentes.sql
 │   ├── segmentacao_clientes.sql
 │   └── top_clientes.sql
 ├── dbt/
 │   ├── models/
+│   │   ├── _sources.yml
 │   │   ├── bronze/
 │   │   ├── silver/
 │   │   └── gold/
-│   ├── analyses/
 │   ├── macros/
-│   ├── seeds/
-│   ├── snapshots/
 │   ├── tests/
 │   ├── dbt_project.yml
+│   ├── profiles.yml.example
 │   └── README.md
+├── tests/
+│   ├── test_pipeline.py
+│   └── test_sql_and_dbt_integrity.py
 ├── .env.example
 ├── .gitignore
 ├── pyproject.toml
@@ -120,12 +126,13 @@ A pasta `src/` contém o pipeline responsável por:
 
 Arquivos principais:
 
-| Arquivo           | Responsabilidade                              |
-| ----------------- | --------------------------------------------- |
-| `config.py`       | Lê as variáveis de ambiente do arquivo `.env` |
-| `ler_datalake.py` | Conecta ao Data Lake e lê arquivos Parquet    |
-| `database.py`     | Conecta ao PostgreSQL e salva DataFrames      |
-| `main.py`         | Orquestra o pipeline completo                 |
+| Arquivo              | Responsabilidade                                         |
+| -------------------- | -------------------------------------------------------- |
+| `config.py`          | Lê e valida variáveis do `.env` e configura logging      |
+| `upload_datalake.py` | Converte os CSVs de `data/` para Parquet e envia ao S3   |
+| `ler_datalake.py`    | Conecta ao Data Lake e lê arquivos Parquet               |
+| `database.py`        | Conecta ao PostgreSQL e atualiza tabelas preservando views |
+| `main.py`            | Orquestra o pipeline completo (com `--upload-raw` opcional) |
 
 ### 3. SQL Analytics
 
@@ -211,23 +218,16 @@ A partir da raiz do projeto, execute:
 uv run python src/main.py
 ```
 
-Resultado esperado:
+Para também converter os CSVs de `data/` para Parquet e enviar ao Data Lake antes da ingestão:
 
-```text
-Iniciando pipeline Data Lake -> PostgreSQL...
+```bash
+uv run python src/main.py --upload-raw
+```
 
-Conexão com o banco de dados bem-sucedida!
+Para executar os testes unitários e de integridade:
 
-Lendo arquivos Parquet do Data Lake...
-
-Salvando tabelas no PostgreSQL...
-
-Tabela 'clientes' salva com sucesso.
-Tabela 'produtos' salva com sucesso.
-Tabela 'vendas' salva com sucesso.
-Tabela 'preco_competidores' salva com sucesso.
-
-Pipeline finalizado com sucesso!
+```bash
+uv run python -m unittest discover -s tests -v
 ```
 
 ## Como executar as consultas SQL
@@ -240,11 +240,11 @@ As consultas da pasta `sql/` podem ser executadas em:
 * DataGrip;
 * outro cliente PostgreSQL.
 
-As tabelas precisam estar carregadas no banco antes da execução das consultas.
+As tabelas precisam estar carregadas no banco antes da execução das consultas. Exemplos de saída estão documentados em [`sql/resultados_exemplos.md`](sql/resultados_exemplos.md).
 
 ## Execução do dbt
 
-A etapa dbt foi desenvolvida no dbt Cloud, conectada ao banco PostgreSQL/Supabase.
+A etapa dbt foi estruturada para execução no dbt Cloud ou localmente (usando [`dbt/profiles.yml.example`](dbt/profiles.yml.example) como base), conectada ao banco PostgreSQL/Supabase.
 
 O dbt organiza as transformações analíticas nas camadas:
 
@@ -271,13 +271,4 @@ Este projeto demonstra conhecimentos em:
 
 ## Status do projeto
 
-Projeto em desenvolvimento e evolução contínua.
-
-Próximas melhorias possíveis:
-
-* Adicionar testes de qualidade de dados no dbt;
-* Documentar os modelos dbt com `schema.yml`;
-* Criar métricas finais na camada Gold;
-* Adicionar imagens da arquitetura;
-* Adicionar exemplos de resultados das consultas SQL;
-* Automatizar a execução do pipeline.
+Pipeline completo implementado com ingestão CSV → Parquet → S3 → PostgreSQL, consultas SQL analíticas, modelagem Medalhão no dbt (com macros, `schema.yml` e testes singulares), testes automatizados e workflow de CI no GitHub Actions.

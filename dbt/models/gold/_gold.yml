@@ -1,0 +1,119 @@
+version: 2
+
+models:
+  - name: clientes_segmentacao
+    description: "Camada Gold (Customer Success) — Segmentação de clientes por receita acumulada"
+    columns:
+      - name: cliente_id
+        description: "Identificador único do cliente"
+        tests:
+          - unique
+          - not_null
+      - name: receita_total
+        description: "Receita total acumulada pelo cliente"
+        tests:
+          - not_null
+      - name: segmento_cliente
+        description: "Segmento de valor do cliente (VIP, TOP_TIER, REGULAR)"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["VIP", "TOP_TIER", "REGULAR"]
+      - name: ranking_receita
+        description: "Posição do cliente no ranking de receita"
+        tests:
+          - unique
+          - not_null
+
+  - name: vendas_temporais
+    description: "Camada Gold (Sales) — Métricas de vendas agregadas por data e hora"
+    columns:
+      - name: data_venda
+        description: "Data da venda"
+        tests:
+          - not_null
+      - name: hora_venda
+        description: "Hora do dia (0-23)"
+        tests:
+          - not_null
+      - name: receita_total
+        description: "Receita total no período"
+        tests:
+          - not_null
+      - name: total_vendas
+        description: "Quantidade de vendas únicas no período"
+        tests:
+          - not_null
+
+  - name: vendas_por_categoria_canal
+    description: "Camada Gold (Sales) — Receita, volume e ticket médio por categoria, marca e canal"
+    columns:
+      - name: categoria
+        description: "Categoria do produto"
+        tests:
+          - not_null
+      - name: canal_venda
+        description: "Canal de venda"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["ECOMMERCE", "LOJA_FISICA"]
+      - name: receita_total
+        description: "Receita consolidada"
+        tests:
+          - not_null
+
+  - name: produtos_performance
+    description: "Camada Gold (Sales) — Ranking e desempenho comercial por produto"
+    columns:
+      - name: produto_id
+        description: "ID único do produto"
+        tests:
+          - unique
+          - not_null
+      - name: receita_total
+        description: "Receita gerada pelo produto"
+        tests:
+          - not_null
+      - name: ranking_receita
+        description: "Ranking por receita"
+        tests:
+          - unique
+          - not_null
+
+  - name: precos_competitividade
+    description: "Camada Gold (Pricing) — Comparativo de preços entre a loja e concorrentes"
+    columns:
+      - name: produto_id
+        description: "ID único do produto"
+        tests:
+          - unique
+          - not_null
+      - name: classificacao_preco
+        description: "Posicionamento de preço frente ao mercado"
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - "MAIS_CARO_QUE_TODOS"
+                - "MAIS_BARATO_QUE_TODOS"
+                - "ACIMA_DA_MEDIA"
+                - "ABAIXO_DA_MEDIA"
+                - "NA_MEDIA"
+
+  - name: concorrentes_resumo
+    description: "Camada Gold (Pricing) — Resumo agregado de preços praticados por concorrente"
+    columns:
+      - name: nome_concorrente
+        description: "Nome do concorrente"
+        tests:
+          - unique
+          - not_null
+      - name: produtos_monitorados
+        description: "Quantidade de produtos monitorados para o concorrente"
+        tests:
+          - not_null
+      - name: preco_medio_concorrente
+        description: "Preço médio praticado pelo concorrente"
+        tests:
+          - not_null
